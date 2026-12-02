@@ -141,7 +141,7 @@ async function respond(
   if (!message) return [text("ว่าไงจ๊ะหลาน ให้ป้าช่วยอะไร")];
 
   // คำสั่งง่ายๆ ไม่ต้องเรียก AI
-  const simple = message.replace(/^(?:ช่วย)?(?:ตั้ง)?(?:การ)?เตือน(?:ความจำ)?\s*/, "").trim();
+  const simple = message.replace(/^(?:(?:ช่วย)?(?:ตั้ง)?(?:การ)?เตือน(?:ความจำ)?\s*)+/, "").trim(); // "ตั้งเตือน เตือน ..." ก็ได้
   if (/^(วิธีใช้|ช่วยด้วย|help)$/i.test(simple)) return [text(HELP)];
   if (/^(ลืม|ลืมให้หมด|ลืมที่คุย|ล้างความจำ)$/.test(simple)) {
     await forgetChat(env.DB, chatId);
