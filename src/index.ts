@@ -160,6 +160,15 @@ async function respond(
     return [await createReminder(env, source, { ...quick, reply: "" }, mentions, mentionAll || quick.mention_all, now)];
   }
 
+  const chat = async (fallback?: string): Promise<LineMessage[]> => {
+    const speaker = source.type !== "user" && userId ? await displayName(env, source, userId) : null;
+    const answer = await chatWithAuntie(env, chatId, speaker, message, now);
+    return [text(answer || fallback || "ป้าเหนื่อยนิดหน่อย ตอบไม่ทันจ้ะหลาน เดี๋ยวลองทักป้าใหม่อีกทีนะจ๊ะ")];
+  };
+
+  // ไม่มีอะไรเกี่ยวกับวันเวลาหรือคำสั่งเลย คุยเล่นกับป้าได้เลย ไม่ต้องให้ AI แยกคำสั่งก่อน
+  if (!looksLikeCommand(simple)) return chat();
+
   const intent = await parseMessage(env, message, now);
   if (!intent) {
     return [text('ป้าไม่ค่อยเข้าใจจ้ะหลาน ลองพิมพ์แบบนี้นะ:\n"เตือน 27/11 20:00 ส่งรายงาน"\n"เตือน พรุ่งนี้ 9 โมง ประชุม"')];
@@ -173,16 +182,20 @@ async function respond(
     case "quota":
       return [await quotaText(env, source)];
     case "help":
-      return [text(HELP)];
+      // AI ชอบตีความ "คุยด้วยหน่อย" ว่าขอวิธีใช้ ให้ตอบวิธีใช้เฉพาะเมื่อถามเรื่องการใช้งานจริง
+      if (/วิธี|ใช้ยังไง|ใช้งาน|ใช้อย่างไร|คำสั่ง|ทำอะไรได้|help/i.test(message)) return [text(HELP)];
+      return chat();
     case "create":
       return [await createReminder(env, source, intent, mentions, mentionAll || intent.mention_all, now)];
-    default: {
+    default:
       // ไม่ใช่คำสั่งเตือน คุยเล่นกับป้า
-      const speaker = source.type !== "user" && userId ? await displayName(env, source, userId) : null;
-      const answer = await chatWithAuntie(env, chatId, speaker, message, now);
-      return [text(answer || intent.reply || HELP)];
-    }
+      return chat(intent.reply);
   }
+}
+
+/** ข้อความนี้อาจเป็นคำสั่งเตือนไหม (มีตัวเลข คำบอกวันเวลา หรือคำสั่ง) ถ้าไม่ใช่ คุยเล่นได้เลย */
+export function looksLikeCommand(message: string): boolean {
+  return /\d|เตือน|นัด|พรุ่งนี้|มะรืน|วันนี้|คืนนี้|เย็นนี้|บ่ายนี้|เช้านี้|ทุก|โมง|ทุ่ม|ตี\s?\d|บ่าย|เที่ยง|นาที|ชั่วโมง|ชม\.|สัปดาห์|อาทิตย์|เดือน|จันทร์|อังคาร|พุธ|พฤหัส|ศุกร์|เสาร์|ลบ|ยกเลิก|รายการ|โควต|วิธีใช้|คำสั่ง|ช่วยจำ|อย่าลืม/.test(message);
 }
 
 async function createReminder(
