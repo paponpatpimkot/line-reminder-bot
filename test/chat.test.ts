@@ -24,3 +24,19 @@ describe("cleanAnswer", () => {
     expect(cleanAnswer("   ")).toBeNull();
   });
 });
+
+import { looksLikeCommand } from "../src/index";
+
+describe("looksLikeCommand", () => {
+  it.each([
+    ["คุยด้วยหน่อย", false],
+    ["เหงาจัง", false],
+    ["สบายดีไหม", false],
+    ["พรุ่งนี้ 9 โมง ประชุม", true],
+    ["ดูรายการ", true],
+    ["ลบ 5", true],
+    ["วันนี้กินอะไรดี", true],
+  ])("%s", (input, expected) => {
+    expect(looksLikeCommand(input)).toBe(expected);
+  });
+});
